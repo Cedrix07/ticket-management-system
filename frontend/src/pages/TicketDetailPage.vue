@@ -71,6 +71,13 @@
             {{ ticket?.description }}
           </p>
         </q-card>
+        <!--  Conditional Rendering: Resolution Card -->
+        <q-card v-if="!isLoading && ticket?.resolution_notes" flat bordered class="bg-white q-pa-lg q-card">
+          <div class="text-h6 text-weight-bold q-mb-md">Resolution</div>
+          <p class="text-body2 text-secondary">
+            {{ ticket?.resolution_notes }}
+          </p>
+        </q-card>
         <!-- 3. Comments Card -->
         <q-card flat bordered class="bg-white q-pa-lg q-card">
            <div class="text-h6 text-weight-bold q-mb-md">Comments and replies · {{ comments?.length }}</div>
@@ -172,13 +179,73 @@
            </div>
         </q-card>
         <!-- 2. Status Actions Card -->
-        <q-card flat bordered class="bg-white q-pa-lg q-card">
-          <div class="text-h6 text-weight-bold q-mb-md">Assignment</div>
-          
+        <q-card v-if="authStore.isStaff" flat bordered class="bg-white q-pa-lg q-card">
+          <div class="text-h6 text-weight-bold q-mb-md">Status actions</div>
+          <div class="text-body2 q-mb-sm">Ticket status</div>
+          <q-skeleton v-if="isLoading" type="rect" width="55px" height="24px" style="border-radius: 4px;" />
+          <StatusBadge v-else :status="ticket?.status" class="q-mb-md"/>
+          <div class="text-secondary">
+            <div v-if="ticket?.status === 'open'" class="text-caption">Assign an agent above to move the ticket to In Progress.</div>
+            <div v-else-if="ticket?.status === 'in_progress'" class="text-caption">
+              <q-input
+                v-model="resolutionNotes"
+                outlined
+                dense
+                type="textarea"
+                rows="3"
+                placeholder="Add resolution notes..." />
+                <q-btn
+                  :disable="resolutionNotes.trim() === '' || isSubmitting"
+                  dense
+                  color="primary"
+                  no-caps
+                  label="Mark as resolved"
+                  class="q-mt-sm q-px-md block"
+                  style="border-radius: 4px;"
+                />
+            </div>
+            <div v-else-if="ticket?.status === 'resolved'">
+              <div class="text-caption">{{ ticket?.resolution_notes }}</div>
+              <div>
+                <q-btn
+                  dense
+                  color="primary"
+                  no-caps
+                  label="Close ticket"
+                  class="q-mt-sm q-px-md block"
+                  style="border-radius: 4px;"
+                  :disable="isSubmitting"
+                  :loading="isSubmitting"
+                />
+              </div>
+            </div>
+            <div v-else-if="ticket?.status === 'closed'" class="text-caption text-secondary">
+              This ticket is closed. No further status actions are available.
+            </div>
+          </div>
         </q-card>
         <!-- 3. Activity Timeline Card -->
         <q-card flat bordered class="bg-white q-pa-lg q-card">
-          ...
+          <div class="text-h6 text-weight-bold q-mb-md">Activity timeline</div>
+           <div class="text-secondary text-caption">
+            System Activity. Oldest to newest. All times in your local timezone.
+           </div>
+          <q-skeleton v-if="isLoading" type="text" width="100%" height="100px" />
+          <div v-else>
+            <q-timeline v-if="activities.length > 0" dense>
+              <q-timeline-entry :subtitle="formatDateTime(activity.created_at)" v-for="activity in activities" :key="activity.id">
+                <template #title>
+                  <div class="text-body2 text-weight-bold">{{ formatEnum(activity.event_type) }}</div>
+                </template>
+                <div class="text-secondary text-caption">
+                  {{ activity.description }}
+                </div>
+              </q-timeline-entry>
+            </q-timeline>
+            <div v-else>
+              <p class="text-center text-subtitle1 text-secondary">No activities yet.</p>
+            </div>
+          </div>
         </q-card>
       </div>
      </div>
@@ -208,6 +275,9 @@ const supportAgents = ref([]);
 const isLoading = ref(true);
 const isSubmitting = ref(false);
 const selectedAssigneeId = ref(null);
+
+const resolutionNotes = ref('');
+
 const fetchTicketDetails = async () => {
   isLoading.value = true;
   try {

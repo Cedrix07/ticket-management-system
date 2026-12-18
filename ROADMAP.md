@@ -249,15 +249,15 @@ Milestone 8: Frontend (Quasar SPA) Integration
   - [ ] Enforce role-based route access where appropriate.
 - [ ] Build UI Screens using Quasar components:
   - [Done] `LoginPage.vue`: Form with validation and error notification (`AlertBanner.vue`).
-  - [ ] `TicketListPage.vue`: `<q-table>` with server-side pagination, filters, and status badges.
+  - [Done] `TicketListPage.vue`: `<q-table>` with server-side pagination, filters, and status badges.
   - [ ] `TicketCreatePage.vue`: Form with category `<q-select>` and text inputs.
-  - [ ] `TicketDetailPage.vue`: Ticket details, status controls, comments thread, and `<q-timeline>` for activities.
-  - [ ] `DashboardPage.vue`: Summary cards with ticket counts.
+  - [Done] `TicketDetailPage.vue`: Ticket details, status controls, comments thread, and `<q-timeline>` for activities.
+  - [Done] `DashboardPage.vue`: Summary cards with ticket counts.
   - [ ] Admin management views for users and categories.
 
 ### Definition of Done:
 
 - [ ] Complete end-to-end flow works: Employee logs in, creates a ticket, views it in the list.
-- [ ] Support agent logs in, sees unassigned ticket, assigns to self, updates status to `IN_PROGRESS`, adds comment, and resolves ticket.
-- [ ] Activity timeline visually reflects all state transitions.
+- [Done] Support agent logs in, sees unassigned ticket, assigns to self, updates status to `IN_PROGRESS`, adds comment, and resolves ticket.
+- [Done] Activity timeline visually reflects all state transitions.
 - [ ] Network failures and validation errors show friendly notification banners (`QNotify`).

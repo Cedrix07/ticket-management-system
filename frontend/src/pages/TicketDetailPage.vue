@@ -101,9 +101,6 @@
                     <div class="q-my-sm">
                       <p class="text-body2">{{ comment?.body }}</p>
                     </div>
-                    <div>
-                      <q-btn flat text-color="primary" label="Reply" size="sm"/>
-                    </div>
                   </div>
                 </div>
                 <q-separator class="q-my-md"/>
@@ -131,6 +128,8 @@
                   color="primary"
                   class="block q-ml-auto"
                   :disable="addComment.trim() === '' || isSubmitting"
+                  :loading="submittingAction === 'comment'"
+                  @click="handleAddComment"
                 >
                   <q-icon name="o_send" size="14px" class="q-mr-xs q-mb-xs" style="transform: rotate(-30deg);" />
                   <span>Post comment</span>
@@ -175,7 +174,18 @@
               outlined
               dense
             />
-            <q-btn dense outline color="primary" no-caps label="Update assignment" class="q-mb-sm q-px-md" style="border-radius: 4px;"/>
+            <q-btn
+              dense
+              outline
+              color="primary"
+              no-caps
+              label="Update assignment"
+              class="q-mb-sm q-px-md"
+              style="border-radius: 4px;"
+              :loading="submittingAction === 'assign'"
+              :disable="!selectedAssigneeId || isSubmitting"
+              @click="handleAssignTicket"
+              />
            </div>
         </q-card>
         <!-- 2. Status Actions Card -->
@@ -202,10 +212,12 @@
                   label="Mark as resolved"
                   class="q-mt-sm q-px-md block"
                   style="border-radius: 4px;"
+                  :loading="submittingAction === 'resolve'"
+                  @click="handleResolveTicket"
                 />
             </div>
             <div v-else-if="ticket?.status === 'resolved'">
-              <div class="text-caption">{{ ticket?.resolution_notes }}</div>
+              <div class="text-caption">Issue resolved. Close the ticket once confirmed.</div>
               <div>
                 <q-btn
                   dense
@@ -215,25 +227,29 @@
                   class="q-mt-sm q-px-md block"
                   style="border-radius: 4px;"
                   :disable="isSubmitting"
-                  :loading="isSubmitting"
+                  :loading="submittingAction === 'close'"
+                  @click="showConfirmationDialog = true"
                 />
               </div>
             </div>
             <div v-else-if="ticket?.status === 'closed'" class="text-caption text-secondary">
               This ticket is closed. No further status actions are available.
-            </div>
+             </div>
           </div>
         </q-card>
         <!-- 3. Activity Timeline Card -->
         <q-card flat bordered class="bg-white q-pa-lg q-card">
           <div class="text-h6 text-weight-bold q-mb-md">Activity timeline</div>
-           <div class="text-secondary text-caption">
+           <div class="text-secondary text-caption q-mb-md">
             System Activity. Oldest to newest. All times in your local timezone.
            </div>
           <q-skeleton v-if="isLoading" type="text" width="100%" height="100px" />
           <div v-else>
-            <q-timeline v-if="activities.length > 0" dense>
-              <q-timeline-entry :subtitle="formatDateTime(activity.created_at)" v-for="activity in activities" :key="activity.id">
+            <q-btn v-if="activities.length > 5" dense flat no-caps color="primary" class="q-mb-none" @click="showAllActivities = !showAllActivities">
+              {{ showAllActivities ? 'Show less' : 'Show all' }}
+            </q-btn>
+            <q-timeline v-if="activities.length > 0" dense class="q-mt-sm">
+              <q-timeline-entry :subtitle="formatDateTime(activity.created_at)" v-for="activity in visibleActivities" :key="activity.id">
                 <template #title>
                   <div class="text-body2 text-weight-bold">{{ formatEnum(activity.event_type) }}</div>
                 </template>
@@ -249,20 +265,32 @@
         </q-card>
       </div>
      </div>
+      <!-- Confirmation Dialog -->
+      <ModalConfirmation
+        v-model:isOpen="showConfirmationDialog"
+        title="Confirm Close Ticket"
+        message="Are you sure you want to close this ticket? This action cannot be undone."
+        confirmText="Close Ticket"
+        variant="danger"
+        :loading="submittingAction === 'close'"
+        @confirm="handleCloseTicket" />
   </q-page>
 </template>
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from 'boot/axios';
+import { useQuasar } from 'quasar';
 import { useAuthStore } from 'src/stores/auth';
 import StatusBadge from 'src/components/StatusBadge.vue';
 import PriorityBadge from 'src/components/PriorityBadge.vue';
 import { formatDateTime, formatEnum, getInitials } from 'src/utils/formatter';
+import ModalConfirmation from 'src/components/ModalConfirmation.vue';
 
 const route = useRoute();
 const router = useRouter();
 const ticketId = route.params.id;
+const $q = useQuasar();
 
 const authStore = useAuthStore();
 
@@ -272,14 +300,25 @@ const activities = ref([]);
 const addComment = ref('');
 
 const supportAgents = ref([]);
-const isLoading = ref(true);
-const isSubmitting = ref(false);
-const selectedAssigneeId = ref(null);
 
+// Button Action state variables
+const isLoading = ref(true);
+const submittingAction = ref(null);
+const isSubmitting = computed(() => submittingAction.value !== null);
+
+// Activity Timeline state variables
+const showAllActivities = ref(false);
+const visibleActivities = computed(() =>
+  showAllActivities.value ? activities.value : activities.value.slice(-5)
+);
+
+const showConfirmationDialog = ref(false);
+
+const selectedAssigneeId = ref(null);
 const resolutionNotes = ref('');
 
-const fetchTicketDetails = async () => {
-  isLoading.value = true;
+const fetchTicketDetails = async (silent = false) => {
+  if(!silent) isLoading.value = true;
   try {
     const [ticketRes, commentsRes, activitiesRes] = await Promise.all([
       api.get('/tickets/' + ticketId),
@@ -311,6 +350,100 @@ const fetchSupportAgents = async () => {
     supportAgents.value = res.data.data || [];
   } catch (err) {
     console.error('Failed to fetch support agents', err);
+  }
+};
+
+// Post Actions
+const handleAddComment = async () => {
+  if (addComment.value.trim() === '') return;
+  submittingAction.value = 'comment';
+  try {
+    const res = await api.post(`/tickets/${ticketId}/comments`, {
+      body: addComment.value.trim(),
+    });
+    comments.value.push(res.data.data);
+    addComment.value = '';
+    $q.notify({
+      type: 'positive',
+      message: 'Comment added successfully!',
+    });
+    await fetchTicketDetails(true);
+  } catch (err) {
+    console.error('Failed to add comment', err);
+    $q.notify({
+      type: 'negative',
+      message: err.response?.data?.message || 'Failed to add comment. Please try again.',
+    });
+  } finally {
+    submittingAction.value = null;
+  }
+};
+
+const handleAssignTicket = async () => {
+  if (!selectedAssigneeId.value) return;
+  submittingAction.value = 'assign';
+  try {
+    await api.patch(`/tickets/${ticketId}/assign`, {
+      assignee_id: selectedAssigneeId.value,
+    });
+    $q.notify({
+      type: 'positive',
+      message: 'Ticket assignment updated successfully!',
+    });
+    await fetchTicketDetails(true);
+  } catch (err) {
+    console.error('Failed to update ticket assignment', err);
+    $q.notify({
+      type: 'negative',
+      message: err.response?.data?.message || 'Failed to update assignment. Please try again.',
+    });
+  } finally {
+    submittingAction.value = null;
+  }
+};
+
+const handleResolveTicket = async () => {
+  if (resolutionNotes.value.trim() === '') return;
+  submittingAction.value = 'resolve';
+  try {
+    await api.patch(`/tickets/${ticketId}/resolve`, {
+      resolution_notes: resolutionNotes.value.trim(),
+    });
+    $q.notify({
+      type: 'positive',
+      message: 'Ticket resolved successfully!',
+    });
+    resolutionNotes.value = '';
+    await fetchTicketDetails(true);
+  } catch(err) {
+    console.error('Failed to resolve ticket', err);
+    $q.notify({
+      type: 'negative',
+      message: err.response?.data?.message || 'Failed to resolve ticket. Please try again.',
+    });
+  } finally {
+    submittingAction.value = null;
+  }
+};
+
+const handleCloseTicket = async () => {
+  submittingAction.value = 'close';
+  try {
+    await api.patch(`/tickets/${ticketId}/close`);
+    showConfirmationDialog.value = false;
+    $q.notify({
+      type: 'positive',
+      message: 'Ticket closed successfully!',
+    });
+    await fetchTicketDetails(true);
+  } catch(err) {
+    console.error('Failed to close ticket', err);
+    $q.notify({
+      type: 'negative',
+      message: err.response?.data?.message || 'Failed to close ticket. Please try again.',
+    });
+  } finally {
+    submittingAction.value = null;
   }
 };
 

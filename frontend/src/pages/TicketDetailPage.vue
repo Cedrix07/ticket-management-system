@@ -453,8 +453,3 @@ onMounted(() => {
 });
 
 </script>
-<style scoped>
-.navigation-back{
-  text-decoration: none;
-}
-</style>

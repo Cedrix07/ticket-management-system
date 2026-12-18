@@ -6,6 +6,7 @@ const routes = [
       { path: '', component: () => import('pages/DashboardPage.vue') },
       { path: 'tickets', component: () => import('pages/TicketListPage.vue'), name: 'tickets' },
       { path: 'tickets/queue', component: () => import('pages/TicketListPage.vue') },
+      {path: 'tickets/create', component: () => import('pages/TicketCreatePage.vue')},
       { path: 'tickets/:id', component: () => import('pages/TicketDetailPage.vue')}
     ]
   },

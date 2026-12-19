@@ -33,7 +33,11 @@ export default defineRouter(function (/* { store, ssrContext } */) {
 
     if (to.path !== '/login' && !authStore.isAuthenticated) {
       next({ path: '/login', query: { redirect: to.fullPath } })
-    } else if (to.path === '/login' && authStore.isAuthenticated) {
+    } // Check if the route requires specific roles and if the user has the required role
+    else if (to.meta.roles && !to.meta.roles.includes(authStore.user?.role)) {
+      next({ path: '/' })
+    }
+    else if (to.path === '/login' && authStore.isAuthenticated) {
       next({ path: '/' })
     } else {
       next()

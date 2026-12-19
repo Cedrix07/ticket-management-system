@@ -14,7 +14,7 @@ class CategoryController extends Controller
     public function index(Request $request)
     {
         Gate::authorize('viewAny', TicketCategory::class);
-        $query = TicketCategory::query()
+        $query = TicketCategory::query()->withCount('tickets')
             ->when($request->boolean('active_only'), fn($q) => $q->where('is_active', true));
 
         $categories = $request->has('per_page')

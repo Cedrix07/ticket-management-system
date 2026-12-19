@@ -5,9 +5,10 @@ const routes = [
     children: [
       { path: '', component: () => import('pages/DashboardPage.vue') },
       { path: 'tickets', component: () => import('pages/TicketListPage.vue'), name: 'tickets' },
-      { path: 'tickets/queue', component: () => import('pages/TicketListPage.vue') },
+      { path: 'tickets/queue', component: () => import('pages/TicketListPage.vue'), meta: { roles: ['admin', 'support_agent'] } },
       {path: 'tickets/create', component: () => import('pages/TicketCreatePage.vue')},
-      { path: 'tickets/:id', component: () => import('pages/TicketDetailPage.vue')}
+      { path: 'tickets/:id', component: () => import('pages/TicketDetailPage.vue')},
+      { path: 'admin/categories', component: () => import('pages/admin/CategoryListPage.vue'), meta: { roles: ['admin'] } },
     ]
   },
   {

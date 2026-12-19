@@ -169,6 +169,7 @@
               :options="supportAgents"
               option-label="name"
               option-value="id"
+              label="Select assignee"
               emit-value
               map-options
               outlined

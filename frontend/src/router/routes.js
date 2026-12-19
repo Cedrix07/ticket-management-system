@@ -9,6 +9,7 @@ const routes = [
       {path: 'tickets/create', component: () => import('pages/TicketCreatePage.vue')},
       { path: 'tickets/:id', component: () => import('pages/TicketDetailPage.vue')},
       { path: 'admin/categories', component: () => import('pages/admin/CategoryListPage.vue'), meta: { roles: ['admin'] } },
+      { path: 'admin/users', component: () => import('pages/admin/UserListPage.vue'), meta: {roles: ['admin']}}
     ]
   },
   {

@@ -310,7 +310,8 @@ const filters = reactive({
 
 const activeQueueTab = ref('all');
 
-const pagination = reactive({
+const
+pagination = reactive({
   page: 1,
   rowsPerPage: 8,
   total: 0,

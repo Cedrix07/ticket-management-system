@@ -23,14 +23,14 @@ class UserController extends Controller
         $query->when($request->has('is_active'), fn($q) => $q->where('is_active', $request->boolean('is_active')));
 
         // filter by search: name or email
-        $query->when($request->filled('search'), fn($q, $search) =>
+        $query->when($request->input('search'), fn($q, $search) =>
             $q->where(fn($sub) =>
                 $sub->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
             )
+
         );
         $users = $query->latest('id')->paginate($request->integer('per_page', 15));
-
         return UserResource::collection($users);
     }
 

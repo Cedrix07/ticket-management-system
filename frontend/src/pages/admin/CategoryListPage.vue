@@ -9,13 +9,13 @@
         <q-btn
           dense
           color="primary"
-          no-caps
+          icon="add"
+          label="Add Category"
+          style="border-radius: 8px; height: 40px;"
+          unelevated
           class="q-py-sm q-px-md text-weight-medium float-right"
           @click="openFormDialog()"
-         >
-         <q-icon name="add" />
-         Add Category
-        </q-btn>
+         />
       </div>
     </div>
 

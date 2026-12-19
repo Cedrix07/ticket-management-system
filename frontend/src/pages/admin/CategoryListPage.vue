@@ -89,7 +89,7 @@
         </template>
         <template #bottom>
           <div class="text-caption text-secondary">
-            {{ categories.length }} categories · {{ activeCount }} ·  active {{ inactiveCount }} · inactive
+            {{ categories.length }} categories · {{ activeCount }} active · {{ inactiveCount }} inactive
           </div>
         </template>
        </q-table>
